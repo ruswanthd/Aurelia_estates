@@ -241,7 +241,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Aarav Malhotra"
-                        className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-sm text-[#f5f2eb] placeholder-[#52525b] transition-colors focus:border-[#d4af37] focus:outline-none"
+                        className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-base text-[#f5f2eb] placeholder-[#52525b] transition-colors focus:border-[#d4af37] focus:outline-none sm:text-sm"
                       />
                     </div>
 
@@ -258,7 +258,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="aarav@privateoffice.in"
-                        className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-sm text-[#f5f2eb] placeholder-[#52525b] transition-colors focus:border-[#d4af37] focus:outline-none"
+                        className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-base text-[#f5f2eb] placeholder-[#52525b] transition-colors focus:border-[#d4af37] focus:outline-none sm:text-sm"
                       />
                     </div>
                   </div>
@@ -277,7 +277,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+91 98200 00000"
-                        className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-sm text-[#f5f2eb] placeholder-[#52525b] transition-colors focus:border-[#d4af37] focus:outline-none"
+                        className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-base text-[#f5f2eb] placeholder-[#52525b] transition-colors focus:border-[#d4af37] focus:outline-none sm:text-sm"
                       />
                     </div>
 
@@ -292,7 +292,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
                         id="contact-residence"
                         value={interest}
                         onChange={(e) => setInterest(e.target.value)}
-                        className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-sm text-[#f5f2eb] transition-colors focus:border-[#d4af37] focus:outline-none"
+                        className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-base text-[#f5f2eb] transition-colors focus:border-[#d4af37] focus:outline-none sm:text-sm"
                       >
                         {PROPERTIES.map((prop) => (
                           <option key={prop.id} value={prop.title}>
@@ -319,7 +319,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Preferred viewing dates, helipad arrival, or architectural specifications..."
-                      className="w-full resize-none rounded-xl border border-white/12 bg-[#09090b] px-4 py-3.5 text-sm text-[#f5f2eb] placeholder-[#52525b] transition-colors focus:border-[#d4af37] focus:outline-none"
+                      className="w-full resize-none rounded-xl border border-white/12 bg-[#09090b] px-4 py-3.5 text-base text-[#f5f2eb] placeholder-[#52525b] transition-colors focus:border-[#d4af37] focus:outline-none sm:text-sm"
                     />
                   </div>
 

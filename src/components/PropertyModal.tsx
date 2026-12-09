@@ -66,7 +66,7 @@ export function PropertyModal({
       onClick={onClose}
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/15 bg-[#111116] shadow-[0_32px_100px_rgba(0,0,0,0.8)]"
+        className="relative max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/15 bg-[#111116] shadow-[0_32px_100px_rgba(0,0,0,0.8)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Photography / Interactive 3D Model Segmented Toggle */}

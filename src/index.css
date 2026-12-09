@@ -16,6 +16,7 @@
     color: #f5f2eb;
     font-family: var(--font-sans);
     scroll-behavior: auto;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {

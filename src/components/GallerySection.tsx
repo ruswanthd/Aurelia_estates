@@ -26,6 +26,7 @@ export function GallerySection({ onLockScroll }: GallerySectionProps) {
 
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const swipeStartXRef = useRef<number | null>(null);
 
   const openLightbox = (index: number, triggerEl: HTMLElement) => {
     triggerRef.current = triggerEl;
@@ -181,8 +182,24 @@ export function GallerySection({ onLockScroll }: GallerySectionProps) {
           /* Interactive 3D Perspective Coverflow Stage */
           <div className="space-y-8">
             <div
-              className="relative flex h-[380px] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#111118] to-[#09090b] sm:h-[460px]"
+              className="relative flex h-[380px] touch-pan-y items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#111118] to-[#09090b] sm:h-[460px]"
               style={{ perspective: '1300px' }}
+              onTouchStart={(e) => {
+                swipeStartXRef.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (swipeStartXRef.current === null) return;
+                const endX = e.changedTouches[0]?.clientX ?? swipeStartXRef.current;
+                const dx = endX - swipeStartXRef.current;
+                swipeStartXRef.current = null;
+                if (Math.abs(dx) > 40) {
+                  setCoverIndex((prev) =>
+                    dx < 0
+                      ? (prev + 1) % GALLERY_ITEMS.length
+                      : (prev - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length
+                  );
+                }
+              }}
             >
               <div
                 className="relative flex h-full w-full items-center justify-center"

@@ -234,7 +234,7 @@ export function PropertyPreview3D({ category }: PropertyPreview3DProps) {
   return (
     <div
       ref={containerRef}
-      className="h-full w-full cursor-grab bg-gradient-to-b from-[#13131c] to-[#09090b] active:cursor-grabbing"
+      className="h-full w-full touch-pan-y cursor-grab bg-gradient-to-b from-[#13131c] to-[#09090b] active:cursor-grabbing"
       aria-label={`Interactive 3D architectural maquette for ${category}`}
     />
   );
