@@ -697,11 +697,14 @@ export function HeroVilla3D({
     let pointerX = 0;
     let pointerY = 0;
     let isDragging = false;
+    let activePointerId: number | null = null;
     let lastX = 0;
     let lastY = 0;
 
     const onPointerDown = (e: PointerEvent) => {
+      gsap.killTweensOf(cameraCtrlRef.current);
       isDragging = true;
+      activePointerId = e.pointerId;
       lastX = e.clientX;
       lastY = e.clientY;
     };
@@ -711,7 +714,7 @@ export function HeroVilla3D({
       pointerX = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
       pointerY = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
 
-      if (isDragging) {
+      if (isDragging && (activePointerId === null || e.pointerId === activePointerId)) {
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         lastX = e.clientX;
@@ -726,11 +729,13 @@ export function HeroVilla3D({
 
     const onPointerUp = () => {
       isDragging = false;
+      activePointerId = null;
     };
 
     container.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
 
     const onResize = () => {
       const w = container.clientWidth || window.innerWidth;
@@ -833,6 +838,7 @@ export function HeroVilla3D({
       container.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
 
       moodRigRef.current = null;
       geometries.forEach((g) => g.dispose());

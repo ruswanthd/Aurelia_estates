@@ -21,9 +21,12 @@ export function HighlightsSection({ reducedMotion }: HighlightsSectionProps) {
   const activeZone =
     HIGHLIGHT_ZONES.find((z) => z.id === activeZoneId) ?? HIGHLIGHT_ZONES[0];
 
-  // Scroll-driven camera focus as user scrolls past feature blocks
+  // Scroll-driven camera focus only on side-by-side desktop layout (lg: 1024px+)
+  // so mobile vertical scrolling past feature cards below the 3D stage never fights touch orbit
   useEffect(() => {
     if (reducedMotion || !listRef.current) return;
+    if (window.innerWidth < 1024) return;
+
     const triggers: ScrollTrigger[] = [];
     const blocks = listRef.current.querySelectorAll<HTMLElement>('[data-zone-id]');
 
@@ -52,7 +55,7 @@ export function HighlightsSection({ reducedMotion }: HighlightsSectionProps) {
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
         {/* Section Header */}
-        <div className="mb-12 flex flex-col justify-between gap-6 lg:mb-14 lg:flex-row lg:items-end">
+        <div className="mb-10 flex flex-col justify-between gap-6 lg:mb-14 lg:flex-row lg:items-end">
           <div data-heading-parallax className="max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-3">
               <span className="h-[1px] w-8 bg-[#d4af37]" />
@@ -64,9 +67,9 @@ export function HighlightsSection({ reducedMotion }: HighlightsSectionProps) {
               Engineered Precision in <span className="italic text-[#ebd38d]">Every Plane</span>
             </h2>
             <p className="text-base leading-relaxed text-[#a1a1aa]">
-              Rotate the 3D architectural monolith, toggle <strong>X-Ray Blueprint</strong>{' '}
-              wireframe mode, separate structural tiers in Exploded View, or scroll/click
-              any feature zone to move the 3D camera.
+              Drag inside the 3D viewport to rotate 360°, toggle <strong>X-Ray Blueprint</strong>{' '}
+              wireframe mode, separate structural tiers in Exploded View, or tap any
+              numbered beacon to inspect signature amenities.
             </p>
           </div>
 
@@ -132,20 +135,20 @@ export function HighlightsSection({ reducedMotion }: HighlightsSectionProps) {
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
           <div
             data-reveal
-            className="relative flex min-h-[420px] flex-col overflow-hidden rounded-2xl border border-white/12 bg-gradient-to-b from-[#13131b] via-[#0c0c11] to-[#09090b] sm:min-h-[520px] lg:col-span-7 lg:min-h-[610px]"
+            className="relative flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-gradient-to-b from-[#13131b] via-[#0c0c11] to-[#09090b] lg:col-span-7"
           >
-            <div className="pointer-events-none absolute inset-x-5 top-5 z-10 flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#09090b]/75 px-3.5 py-1.5 text-[11px] font-medium tracking-wider text-[#c4c4cc] backdrop-blur-md">
+            <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-2 sm:inset-x-5 sm:top-5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#09090b]/75 px-3 py-1.5 text-[11px] font-medium tracking-wider text-[#c4c4cc] backdrop-blur-md">
                 <Rotate3d className="h-3.5 w-3.5 text-[#d4af37]" />
-                <span>Drag to Rotate 360°</span>
+                <span>Drag 360° inside model</span>
               </div>
-              <span className="rounded-full border border-[#d4af37]/30 bg-[#09090b]/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ebd38d] backdrop-blur-md">
-                {viewMode === 'xray' ? 'Holographic Blueprint' : 'Architectural Solid'} ·{' '}
+              <span className="rounded-full border border-[#d4af37]/30 bg-[#09090b]/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#ebd38d] backdrop-blur-md">
+                {viewMode === 'xray' ? 'Blueprint' : 'Solid'} ·{' '}
                 {exploded ? 'Exploded' : 'Assembled'}
               </span>
             </div>
 
-            <div className="relative flex-1">
+            <div className="relative h-[340px] sm:h-[430px] lg:flex-1 lg:min-h-[450px]">
               <Anatomy3DCanvas
                 activeZoneId={activeZoneId}
                 onSelectZone={(id) => {
@@ -159,7 +162,7 @@ export function HighlightsSection({ reducedMotion }: HighlightsSectionProps) {
               />
             </div>
 
-            <div className="border-t border-white/10 bg-[#09090b]/85 p-5 backdrop-blur-md sm:px-6">
+            <div className="border-t border-white/10 bg-[#09090b]/90 p-5 sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#d4af37]">
@@ -198,7 +201,7 @@ export function HighlightsSection({ reducedMotion }: HighlightsSectionProps) {
                     setActiveZoneId(zone.id);
                     setAutoRotate(false);
                   }}
-                  className={`focus-block group flex min-h-[76px] w-full items-center justify-between gap-4 rounded-xl border p-4 text-left sm:p-5 ${
+                  className={`focus-block group flex min-h-[72px] w-full items-center justify-between gap-4 rounded-xl border p-4 text-left sm:p-5 ${
                     active
                       ? 'on border-[#d4af37]/70 bg-gradient-to-r from-[#d4af37]/14 to-[#111116] shadow-[0_12px_32px_rgba(212,175,55,0.12)]'
                       : 'border-white/8 bg-[#111116]/65 hover:border-white/25 hover:bg-[#111116]'

@@ -14,15 +14,6 @@ interface Anatomy3DCanvasProps {
   reducedMotion: boolean;
 }
 
-interface ProjectedPin {
-  id: string;
-  code: string;
-  title: string;
-  x: number;
-  y: number;
-  visible: boolean;
-}
-
 export function Anatomy3DCanvas({
   activeZoneId,
   onSelectZone,
@@ -32,7 +23,7 @@ export function Anatomy3DCanvas({
   reducedMotion,
 }: Anatomy3DCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [pins, setPins] = useState<ProjectedPin[]>([]);
+  const pinRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [webglError, setWebglError] = useState(false);
 
   const explodedRef = useRef<boolean>(exploded);
@@ -50,7 +41,7 @@ export function Anatomy3DCanvas({
     lookY: 0.9,
   });
 
-  // Scroll-driven or click-driven GSAP camera & lookAt tween per feature block
+  // Smooth GSAP camera & lookAt tween when active zone changes via click or desktop scroll
   useEffect(() => {
     const zone = HIGHLIGHT_ZONES.find((z) => z.id === activeZoneId);
     if (!zone) return;
@@ -58,7 +49,7 @@ export function Anatomy3DCanvas({
       azimuth: zone.cameraAzimuth,
       elevation: zone.cameraElevation,
       lookY: 0.55 + zone.focusY * 0.45,
-      duration: reducedMotion ? 0 : 1.05,
+      duration: reducedMotion ? 0 : 0.95,
       ease: 'power3.out',
       overwrite: 'auto',
     });
@@ -305,38 +296,48 @@ export function Anatomy3DCanvas({
     baseRing.position.y = -0.78;
     modelGroup.add(baseRing);
 
-    // Drag to rotate (eases at 0.075 per frame)
+    // Smooth touch/pointer orbit with pointercancel cleanup & GSAP tween cancellation
     let currentAzimuth = 0.72;
     let currentElevation = 0.45;
     let currentLookY = 0.9;
     let isDragging = false;
+    let activePointerId: number | null = null;
     let lastX = 0;
     let lastY = 0;
 
     const onPointerDown = (e: PointerEvent) => {
+      // Cancel any active zone-focus tween immediately so finger drag never fights camera
+      gsap.killTweensOf(cameraTweenRef.current);
       isDragging = true;
+      activePointerId = e.pointerId;
       lastX = e.clientX;
       lastY = e.clientY;
     };
     const onPointerMove = (e: PointerEvent) => {
-      if (!isDragging) return;
+      if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) {
+        return;
+      }
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      cameraTweenRef.current.azimuth -= dx * 0.008;
+      const sensX = isMobile ? 0.0095 : 0.0075;
+      const sensY = isMobile ? 0.0065 : 0.0055;
+      cameraTweenRef.current.azimuth -= dx * sensX;
       cameraTweenRef.current.elevation = Math.max(
-        0.12,
-        Math.min(1.05, cameraTweenRef.current.elevation + dy * 0.006)
+        0.14,
+        Math.min(1.02, cameraTweenRef.current.elevation + dy * sensY)
       );
     };
-    const onPointerUp = () => {
+    const stopDrag = () => {
       isDragging = false;
+      activePointerId = null;
     };
 
     container.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', stopDrag);
+    window.addEventListener('pointercancel', stopDrag);
 
     const onResize = () => {
       const w = container.clientWidth || 640;
@@ -369,7 +370,6 @@ export function Anatomy3DCanvas({
     let explodeFactor = 0;
     let lastAppliedMode: AnatomyViewMode = 'solid';
     const tmpProj = new THREE.Vector3();
-    let frameTick = 0;
 
     const zoneTierOffset = (zone: HighlightZone, exp: number) => {
       switch (zone.id) {
@@ -408,9 +408,11 @@ export function Anatomy3DCanvas({
         cameraTweenRef.current.azimuth += dt * 0.22;
       }
 
-      currentAzimuth += (cameraTweenRef.current.azimuth - currentAzimuth) * 0.075;
-      currentElevation += (cameraTweenRef.current.elevation - currentElevation) * 0.075;
-      currentLookY += (cameraTweenRef.current.lookY - currentLookY) * 0.075;
+      // Smooth frame easing (0.095 while dragging for snappy response, 0.075 idle)
+      const ease = isDragging ? 0.14 : 0.075;
+      currentAzimuth += (cameraTweenRef.current.azimuth - currentAzimuth) * ease;
+      currentElevation += (cameraTweenRef.current.elevation - currentElevation) * ease;
+      currentLookY += (cameraTweenRef.current.lookY - currentLookY) * 0.08;
 
       const targetExplode = explodedRef.current ? 1 : 0;
       explodeFactor += (targetExplode - explodeFactor) * 0.08;
@@ -423,7 +425,12 @@ export function Anatomy3DCanvas({
 
       baseRing.scale.setScalar(1 + Math.sin(elapsed * 1.4) * 0.015);
 
-      const radius = 8.4 + explodeFactor * 1.25;
+      const cw = container.clientWidth || 640;
+      const ch = container.clientHeight || 520;
+      // Pull camera back slightly on narrow portrait screens so entire 3D monolith fits cleanly
+      const baseRadius = cw < 520 ? 11.2 : 8.4;
+      const radius = baseRadius + explodeFactor * 1.35;
+
       camera.position.x = Math.sin(currentAzimuth) * Math.cos(currentElevation) * radius;
       camera.position.y = Math.sin(currentElevation) * radius + 0.65;
       camera.position.z = Math.cos(currentAzimuth) * Math.cos(currentElevation) * radius;
@@ -432,23 +439,30 @@ export function Anatomy3DCanvas({
 
       renderer.render(scene, camera);
 
-      frameTick++;
-      if (frameTick % 2 === 0) {
-        const w = container.clientWidth || 640;
-        const h = container.clientHeight || 520;
-        const nextPins: ProjectedPin[] = HIGHLIGHT_ZONES.map((z) => {
-          tmpProj.set(
-            z.pinPosition[0],
-            z.pinPosition[1] + zoneTierOffset(z, explodeFactor),
-            z.pinPosition[2]
-          );
-          tmpProj.project(camera);
-          const x = (tmpProj.x * 0.5 + 0.5) * w;
-          const y = (-tmpProj.y * 0.5 + 0.5) * h;
-          const visible = tmpProj.z < 1 && x > 24 && x < w - 24 && y > 24 && y < h - 24;
-          return { id: z.id, code: z.code, title: z.title, x, y, visible };
-        });
-        setPins(nextPins);
+      // Update pin positions directly on DOM nodes (zero React setState, zero CSS vibration!)
+      for (let i = 0; i < HIGHLIGHT_ZONES.length; i++) {
+        const btn = pinRefs.current[i];
+        if (!btn) continue;
+        const z = HIGHLIGHT_ZONES[i];
+        tmpProj.set(
+          z.pinPosition[0],
+          z.pinPosition[1] + zoneTierOffset(z, explodeFactor),
+          z.pinPosition[2]
+        );
+        tmpProj.project(camera);
+        const x = (tmpProj.x * 0.5 + 0.5) * cw;
+        const y = (-tmpProj.y * 0.5 + 0.5) * ch;
+        const visible =
+          tmpProj.z < 1 && x > 22 && x < cw - 22 && y > 22 && y < ch - 22;
+
+        if (visible) {
+          btn.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          btn.style.opacity = '1';
+          btn.style.pointerEvents = 'auto';
+        } else {
+          btn.style.opacity = '0';
+          btn.style.pointerEvents = 'none';
+        }
       }
     };
 
@@ -461,7 +475,8 @@ export function Anatomy3DCanvas({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       container.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointerup', stopDrag);
+      window.removeEventListener('pointercancel', stopDrag);
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       renderer.dispose();
@@ -485,35 +500,34 @@ export function Anatomy3DCanvas({
 
   return (
     <div className="relative h-full w-full select-none">
+      {/* touch-none inside the 3D stage lets mobile users orbit 360° smoothly in any direction without triggering vertical scroll jitter */}
       <div
         ref={containerRef}
-        className="h-full w-full touch-pan-y cursor-grab active:cursor-grabbing"
+        className="h-full w-full touch-none cursor-grab active:cursor-grabbing"
         aria-label="Interactive 3D Architectural Monolith — Drag to rotate 360 degrees"
       />
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {pins.map((pin) => {
-          if (!pin.visible) return null;
+        {HIGHLIGHT_ZONES.map((pin, idx) => {
           const isActive = pin.id === activeZoneId;
           return (
             <button
               key={pin.id}
+              ref={(el) => {
+                pinRefs.current[idx] = el;
+              }}
               type="button"
               onClick={() => onSelectZone(pin.id)}
-              style={{
-                transform: `translate3d(${pin.x}px, ${pin.y}px, 0) translate(-50%, -50%)`,
-              }}
+              style={{ opacity: 0 }}
               aria-label={`Inspect ${pin.title}`}
-              className={`pointer-events-auto absolute left-0 top-0 flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full transition-all duration-300 ${
+              className={`absolute left-0 top-0 flex h-8 min-w-[32px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold tracking-wider transition-[background-color,color,border-color,box-shadow] duration-200 sm:h-9 sm:px-3 ${
                 isActive
-                  ? 'z-20 bg-[#d4af37] px-3.5 py-1.5 text-[#09090b] shadow-[0_0_24px_rgba(212,175,55,0.6)] scale-105'
-                  : 'z-10 hotspot-pulse border border-[#d4af37]/60 bg-[#09090b]/85 px-3 py-1 text-[#f5f2eb] hover:border-[#d4af37] hover:scale-105'
+                  ? 'z-20 bg-[#d4af37] text-[#09090b] shadow-[0_0_24px_rgba(212,175,55,0.6)]'
+                  : 'z-10 hotspot-pulse border border-[#d4af37]/60 bg-[#09090b]/85 text-[#f5f2eb] hover:border-[#d4af37]'
               }`}
             >
-              <span className="text-[11px] font-semibold tracking-wider tabular-nums">
-                {pin.code}
-              </span>
+              <span className="tabular-nums">{pin.code}</span>
               {isActive && (
-                <span className="hidden text-xs font-semibold tracking-tight sm:inline">
+                <span className="hidden text-xs font-semibold tracking-tight md:inline">
                   {pin.title}
                 </span>
               )}
