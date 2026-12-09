@@ -1,0 +1,245 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-obsidian: #09090b;
+  --color-obsidian-elevated: #111116;
+  --color-gold: #d4af37;
+  --color-gold-light: #ebd38d;
+  --color-alabaster: #f5f2eb;
+}
+
+@layer base {
+  html {
+    background-color: #09090b;
+    color: #f5f2eb;
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #09090b;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #09090b;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.25);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(212, 175, 55, 0.5);
+  }
+}
+
+.font-serif-display {
+  font-family: var(--font-serif);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-panel {
+  background: rgba(17, 17, 22, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-gold {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(17, 17, 22, 0.75));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+}
+
+/* =========================================================
+   TEXT EFFECT 3: Outline Marquee Text
+   ========================================================= */
+.marquee-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(245, 242, 235, 0.34);
+}
+
+/* =========================================================
+   TEXT EFFECT 6: Focus-on-Scroll Text (.on added via ScrollTrigger)
+   ========================================================= */
+.focus-block {
+  opacity: 0.38;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.4s ease,
+    background-color 0.4s ease;
+}
+
+.focus-block.on {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-block {
+    opacity: 1;
+  }
+}
+
+/* =========================================================
+   TEXT EFFECT 7: Link Hover (1px accent underline + letter-spacing .02em)
+   ========================================================= */
+.link-hover {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.3s ease, letter-spacing 0.3s ease;
+}
+
+.link-hover::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background-color: #d4af37;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s ease;
+}
+
+.link-hover:hover,
+.link-hover.is-active {
+  color: #ebd38d;
+  letter-spacing: 0.02em;
+}
+
+.link-hover:hover::after,
+.link-hover.is-active::after {
+  transform: scaleX(1);
+}
+
+/* =========================================================
+   ACTION EFFECT 1: Button Fill Sweep (::before translateY 102% -> 0)
+   ========================================================= */
+.btn-sweep {
+  position: relative;
+  overflow: hidden;
+  transition: color 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+.btn-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #d4af37;
+  transform: translateY(102%);
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.btn-sweep > * {
+  position: relative;
+  z-index: 1;
+}
+
+.btn-sweep:hover {
+  color: #09090b;
+  border-color: #d4af37;
+  box-shadow: 0 14px 36px -10px rgba(212, 175, 55, 0.38);
+}
+
+.btn-sweep:hover::before {
+  transform: translateY(0%);
+}
+
+/* Solid gold buttons sweep with bright champagne highlight */
+.btn-sweep-gold::before {
+  background-color: #ebd38d;
+}
+
+/* =========================================================
+   ACTION EFFECT 4: Image Hover Zoom (scale 1.08 over 1.1s)
+   ========================================================= */
+.img-zoom-wrap {
+  overflow: hidden;
+}
+
+.img-zoom-wrap img {
+  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.group:hover .img-zoom-wrap img,
+.img-zoom-wrap:hover img {
+  transform: scale(1.08);
+}
+
+/* =========================================================
+   ACTION EFFECT 7: Custom Cursor (14px mix-blend-mode: difference)
+   ========================================================= */
+.custom-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background-color: #ebd38d;
+  border: 1.5px solid transparent;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+  will-change: transform;
+}
+
+.custom-cursor.is-expanded {
+  background-color: transparent;
+  border-color: #ebd38d;
+}
+
+/* Architectural Grid & Hotspot Pulse */
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+@keyframes hotspotPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.hotspot-pulse::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1px solid rgba(212, 175, 55, 0.7);
+  animation: hotspotPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
