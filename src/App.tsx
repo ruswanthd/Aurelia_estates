@@ -29,15 +29,16 @@ export function App() {
   const [preselectedProperty, setPreselectedProperty] = useState('');
   const { reducedMotion, finePointer } = useMotionPreferences();
 
-  // Connect Lenis smooth scrolling to GSAP ScrollTrigger & initialize all effects
+  // Connect Lenis (smooth desktop wheel; native iOS/Android inertial touch scroll) to ScrollTrigger
   useEffect(() => {
     let cleanupLenis: (() => void) | undefined;
 
-    if (!reducedMotion) {
+    if (!reducedMotion && finePointer) {
       const lenis = new Lenis({
         duration: 1.2,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
+        syncTouch: false,
       });
       lenisRef.current = lenis;
 
@@ -56,10 +57,18 @@ export function App() {
         lenisRef.current = null;
       };
     } else {
+      // Native hardware-accelerated touch scroll on iOS/Android & reduced-motion fallback
+      let rafPending = false;
       const onNativeScroll = () => {
-        const doc = document.documentElement;
-        const max = Math.max(doc.scrollHeight - window.innerHeight, 1);
-        setScrollProgress(window.scrollY / max);
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          const doc = document.documentElement;
+          const max = Math.max(doc.scrollHeight - window.innerHeight, 1);
+          setScrollProgress(window.scrollY / max);
+          ScrollTrigger.update();
+          rafPending = false;
+        });
       };
       window.addEventListener('scroll', onNativeScroll, { passive: true });
       cleanupLenis = () => window.removeEventListener('scroll', onNativeScroll);
@@ -94,7 +103,7 @@ export function App() {
   }, []);
 
   /* =========================================================
-     ACTION EFFECT 11: Smooth Anchor Scrolling (lenis.scrollTo duration: 1.6)
+     ACTION EFFECT 11: Smooth Anchor Scrolling
      ========================================================= */
   const scrollToSection = useCallback(
     (id: string) => {
@@ -112,14 +121,16 @@ export function App() {
     [reducedMotion]
   );
 
-  // Stop/start Lenis cleanly when modals or gallery lightbox open
+  // Stop/start scroll cleanly when modals or gallery lightbox open (works on desktop & mobile)
   const handleLockScroll = useCallback((locked: boolean) => {
-    if (!lenisRef.current) return;
-    if (locked) {
-      lenisRef.current.stop();
-    } else {
-      lenisRef.current.start();
+    if (lenisRef.current) {
+      if (locked) {
+        lenisRef.current.stop();
+      } else {
+        lenisRef.current.start();
+      }
     }
+    document.body.style.overflow = locked ? 'hidden' : '';
   }, []);
 
   const handleRequestDossier = (propertyTitle: string) => {

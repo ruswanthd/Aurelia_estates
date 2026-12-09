@@ -238,14 +238,17 @@ export function HeroVilla3D({
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
+    const isMobile = width < 768 || !window.matchMedia('(pointer: fine)').matches;
 
-    // Performance rule: cap pixel ratio at 1.75
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    // Adaptive pixel ratio & shadow pass for locked 60fps on iOS/Android & crisp desktop
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = !isMobile;
+    if (!isMobile) {
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -303,8 +306,8 @@ export function HeroVilla3D({
     );
     scene.add(new THREE.Mesh(trackGeo(new THREE.SphereGeometry(65, 32, 24)), skyMat));
 
-    // Starfield
-    const starCount = 420;
+    // Starfield (adaptive count for mobile vs desktop)
+    const starCount = isMobile ? 180 : 420;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       const theta = Math.random() * Math.PI * 2;
@@ -386,16 +389,25 @@ export function HeroVilla3D({
       new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.22, metalness: 0.92 })
     );
     const glassMat = trackMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x92b8da,
-        transparent: true,
-        opacity: 0.35,
-        roughness: 0.05,
-        metalness: 0.18,
-        reflectivity: 0.96,
-        ior: 1.52,
-        side: THREE.DoubleSide,
-      })
+      isMobile
+        ? new THREE.MeshStandardMaterial({
+            color: 0x92b8da,
+            transparent: true,
+            opacity: 0.36,
+            roughness: 0.08,
+            metalness: 0.25,
+            side: THREE.DoubleSide,
+          })
+        : new THREE.MeshPhysicalMaterial({
+            color: 0x92b8da,
+            transparent: true,
+            opacity: 0.35,
+            roughness: 0.05,
+            metalness: 0.18,
+            reflectivity: 0.96,
+            ior: 1.52,
+            side: THREE.DoubleSide,
+          })
     );
     const interiorGlowMat = trackMat(
       new THREE.MeshStandardMaterial({
@@ -500,7 +512,9 @@ export function HeroVilla3D({
       })
     );
     const poolMesh = new THREE.Mesh(
-      trackGeo(new THREE.PlaneGeometry(4.8, 2.3, 44, 24)),
+      trackGeo(
+        new THREE.PlaneGeometry(4.8, 2.3, isMobile ? 22 : 44, isMobile ? 12 : 24)
+      ),
       waterShaderMat
     );
     poolMesh.rotation.x = -Math.PI / 2;
@@ -630,7 +644,7 @@ export function HeroVilla3D({
     ring3.position.y = 2.1;
     villaGroup.add(ring3);
 
-    const particleCount = 240;
+    const particleCount = isMobile ? 110 : 240;
     const particlePos = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
       particlePos[i * 3] = (Math.random() - 0.5) * 18;

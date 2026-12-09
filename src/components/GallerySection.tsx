@@ -157,6 +157,8 @@ export function GallerySection({ onLockScroll }: GallerySectionProps) {
                 <img
                   src={item.image}
                   alt={`${item.title} — ${item.location}`}
+                  decoding="async"
+                  loading="lazy"
                   className="h-full w-full object-cover"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090b]/90 via-[#09090b]/25 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-95" />

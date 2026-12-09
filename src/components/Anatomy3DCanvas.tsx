@@ -98,7 +98,8 @@ export function Anatomy3DCanvas({
 
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 520;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const isMobile = window.innerWidth < 768 || !window.matchMedia('(pointer: fine)').matches;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -151,14 +152,23 @@ export function Anatomy3DCanvas({
       new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.92 })
     );
     const glassMat = trackMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x89b8dc,
-        transparent: true,
-        opacity: 0.36,
-        roughness: 0.06,
-        metalness: 0.15,
-        side: THREE.DoubleSide,
-      })
+      isMobile
+        ? new THREE.MeshStandardMaterial({
+            color: 0x89b8dc,
+            transparent: true,
+            opacity: 0.36,
+            roughness: 0.08,
+            metalness: 0.25,
+            side: THREE.DoubleSide,
+          })
+        : new THREE.MeshPhysicalMaterial({
+            color: 0x89b8dc,
+            transparent: true,
+            opacity: 0.36,
+            roughness: 0.06,
+            metalness: 0.15,
+            side: THREE.DoubleSide,
+          })
     );
     const glowMat = trackMat(
       new THREE.MeshStandardMaterial({

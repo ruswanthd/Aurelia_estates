@@ -102,13 +102,13 @@ export function HeroSection({ onNavigate, reducedMotion }: HeroSectionProps) {
           </div>
 
           {/* TEXT EFFECT 1: Split Headline into display:block spans rising from y: 46 */}
-          <h1 className="font-serif-display text-[2.5rem] font-medium leading-[1.04] tracking-tight text-[#f5f2eb] sm:text-6xl lg:text-[4.5rem]">
-            <span className="block overflow-hidden">
+          <h1 className="font-serif-display text-[2.5rem] font-medium leading-[1.06] tracking-tight text-[#f5f2eb] sm:text-6xl lg:text-[4.5rem]">
+            <span className="block overflow-hidden pb-1 pr-2">
               <span data-hero-line className="block">
                 Living Sculptures
               </span>
             </span>
-            <span className="block overflow-hidden">
+            <span className="block overflow-hidden pb-1.5 pr-2">
               <span data-hero-line className="block italic text-[#ebd38d]">
                 Above the Horizon.
               </span>

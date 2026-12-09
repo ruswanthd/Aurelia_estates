@@ -9,15 +9,24 @@ interface MotionSetupOptions {
 }
 
 export function initAllEffects({ reducedMotion, finePointer }: MotionSetupOptions): () => void {
+  // Prevent mobile browser address-bar show/hide from recalculating ScrollTrigger mid-scroll
+  ScrollTrigger.config({
+    ignoreMobileResize: true,
+    autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load',
+  });
+
   if (reducedMotion) {
-    // Respect prefers-reduced-motion: skip scroll animations and ensure final state is visible
     document.querySelectorAll('.focus-block').forEach((el) => el.classList.add('on'));
     return () => {};
   }
 
   const cleanups: (() => void)[] = [];
+  const isTouchDevice = !finePointer;
 
   const ctx = gsap.context(() => {
+    // Force GPU-accelerated 3D transforms across all GSAP tweens on iOS/Android/Windows
+    gsap.defaults({ force3D: true });
+
     /* =========================================================
        TEXT EFFECT 1: Hero Headline Intro
        Split into display:block spans; animate Y only (never opacity)
@@ -107,22 +116,23 @@ export function initAllEffects({ reducedMotion, finePointer }: MotionSetupOption
     });
 
     /* =========================================================
-       TEXT EFFECT 5: Section Heading Parallax (drifts up ~80px, scrub: true)
+       TEXT EFFECT 5: Section Heading Parallax (drifts up ~80px)
+       Smooth scrub interpolation on mobile touch to avoid frame jitter
        ========================================================= */
     const headings = gsap.utils.toArray<HTMLElement>('[data-heading-parallax]');
     headings.forEach((heading) => {
       const section = heading.closest('section') || heading;
       gsap.fromTo(
         heading,
-        { y: 40 },
+        { y: isTouchDevice ? 24 : 40 },
         {
-          y: -40,
+          y: isTouchDevice ? -24 : -40,
           ease: 'none',
           scrollTrigger: {
             trigger: section,
             start: 'top bottom',
             end: 'bottom top',
-            scrub: true,
+            scrub: isTouchDevice ? 0.35 : true,
           },
         }
       );
@@ -178,7 +188,7 @@ export function initAllEffects({ reducedMotion, finePointer }: MotionSetupOption
             trigger: frame,
             start: 'top 90%',
             end: 'top 35%',
-            scrub: true,
+            scrub: isTouchDevice ? 0.3 : true,
           },
         }
       );
@@ -187,16 +197,16 @@ export function initAllEffects({ reducedMotion, finePointer }: MotionSetupOption
       if (img) {
         gsap.fromTo(
           img,
-          { yPercent: -6, scale: 1.08 },
+          { yPercent: isTouchDevice ? -4 : -6, scale: 1.08 },
           {
-            yPercent: 6,
+            yPercent: isTouchDevice ? 4 : 6,
             scale: 1.08,
             ease: 'none',
             scrollTrigger: {
               trigger: frame,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: true,
+              scrub: isTouchDevice ? 0.35 : true,
             },
           }
         );
@@ -206,7 +216,6 @@ export function initAllEffects({ reducedMotion, finePointer }: MotionSetupOption
 
   /* =========================================================
      ACTION EFFECT 2: Magnetic Buttons (pointer: fine only)
-     Follows cursor 22% X / 32% Y, springs back elastic.out(1, .5)
      ========================================================= */
   if (finePointer) {
     const magnets = Array.from(document.querySelectorAll<HTMLElement>('[data-magnetic]'));

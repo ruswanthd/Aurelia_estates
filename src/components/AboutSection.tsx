@@ -41,6 +41,8 @@ export function AboutSection() {
                 <img
                   src="images/sculptural-atrium.jpg"
                   alt="Hand-carved sculptural travertine spiral staircase inside an Aurelia residence"
+                  decoding="async"
+                  loading="lazy"
                   className="h-full w-full object-cover"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090b]/85 via-transparent to-transparent" />

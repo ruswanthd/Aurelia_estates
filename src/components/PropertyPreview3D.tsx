@@ -22,7 +22,8 @@ export function PropertyPreview3D({ category }: PropertyPreview3DProps) {
 
     const width = container.clientWidth || 720;
     const height = container.clientHeight || 420;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const isMobile = window.innerWidth < 768 || !window.matchMedia('(pointer: fine)').matches;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.75));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     container.appendChild(renderer.domElement);
@@ -63,13 +64,21 @@ export function PropertyPreview3D({ category }: PropertyPreview3DProps) {
       new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.22, metalness: 0.92 })
     );
     const glassMat = trackMat(
-      new THREE.MeshPhysicalMaterial({
-        color: 0x8bb6db,
-        transparent: true,
-        opacity: 0.38,
-        roughness: 0.06,
-        metalness: 0.15,
-      })
+      isMobile
+        ? new THREE.MeshStandardMaterial({
+            color: 0x8bb6db,
+            transparent: true,
+            opacity: 0.38,
+            roughness: 0.08,
+            metalness: 0.25,
+          })
+        : new THREE.MeshPhysicalMaterial({
+            color: 0x8bb6db,
+            transparent: true,
+            opacity: 0.38,
+            roughness: 0.06,
+            metalness: 0.15,
+          })
     );
     const glowMat = trackMat(
       new THREE.MeshStandardMaterial({

@@ -14,6 +14,8 @@ export function PropertyCard3D({ property, onInspect }: PropertyCard3DProps) {
         <img
           src={property.image}
           alt={`${property.title} in ${property.location}`}
+          decoding="async"
+          loading="lazy"
           className="h-full w-full object-cover"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111116] via-[#111116]/20 to-transparent" />
