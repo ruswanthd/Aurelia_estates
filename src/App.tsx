@@ -12,8 +12,10 @@ import { GallerySection } from './components/GallerySection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { PropertyModal } from './components/PropertyModal';
+import { CmsDrawer } from './components/CmsDrawer';
 import { CustomCursor } from './components/CustomCursor';
-import { PropertyItem } from './data/estates';
+import { PROPERTIES, PropertyItem } from './data/estates';
+import { fetchProjects } from './services/api';
 import { useMotionPreferences } from './hooks/useMotionPreferences';
 import { initAllEffects } from './utils/scrollEffects';
 
@@ -25,11 +27,28 @@ export function App() {
   const lenisRef = useRef<Lenis | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState('hero');
+  const [projects, setProjects] = useState<PropertyItem[]>(PROPERTIES);
+  const [backendOnline, setBackendOnline] = useState(false);
   const [selectedProperty, setSelectedProperty] = useState<PropertyItem | null>(null);
   const [preselectedProperty, setPreselectedProperty] = useState('');
+  const [cmsOpen, setCmsOpen] = useState(false);
+  const [enquiryRefreshSignal, setEnquiryRefreshSignal] = useState(0);
   const { reducedMotion, finePointer } = useMotionPreferences();
 
-  // Connect Lenis (smooth desktop wheel; native iOS/Android inertial touch scroll) to ScrollTrigger
+  const refreshProjects = useCallback(async () => {
+    try {
+      const liveProjects = await fetchProjects();
+      setProjects(liveProjects);
+      setBackendOnline(true);
+    } catch {
+      setBackendOnline(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshProjects();
+  }, [refreshProjects]);
+
   useEffect(() => {
     let cleanupLenis: (() => void) | undefined;
 
@@ -57,7 +76,6 @@ export function App() {
         lenisRef.current = null;
       };
     } else {
-      // Native hardware-accelerated touch scroll on iOS/Android & reduced-motion fallback
       let rafPending = false;
       const onNativeScroll = () => {
         if (rafPending) return;
@@ -82,7 +100,6 @@ export function App() {
     };
   }, [reducedMotion, finePointer]);
 
-  // Active section detection
   useEffect(() => {
     const observers: IntersectionObserver[] = [];
     SECTION_IDS.forEach((id) => {
@@ -102,9 +119,6 @@ export function App() {
     return () => observers.forEach((obs) => obs.disconnect());
   }, []);
 
-  /* =========================================================
-     ACTION EFFECT 11: Smooth Anchor Scrolling
-     ========================================================= */
   const scrollToSection = useCallback(
     (id: string) => {
       const el = document.getElementById(id);
@@ -121,7 +135,6 @@ export function App() {
     [reducedMotion]
   );
 
-  // Stop/start scroll cleanly when modals or gallery lightbox open (works on desktop & mobile)
   const handleLockScroll = useCallback((locked: boolean) => {
     if (lenisRef.current) {
       if (locked) {
@@ -147,16 +160,24 @@ export function App() {
         activeSection={activeSection}
         scrollProgress={scrollProgress}
         onNavigate={scrollToSection}
+        onOpenCms={() => setCmsOpen(true)}
       />
 
       <main>
         <HeroSection onNavigate={scrollToSection} reducedMotion={reducedMotion} />
         <AboutSection />
         <OutlineMarquee />
-        <FeaturedProperties onSelectProperty={setSelectedProperty} />
+        <FeaturedProperties
+          projects={projects}
+          onSelectProperty={setSelectedProperty}
+        />
         <HighlightsSection reducedMotion={reducedMotion} />
         <GallerySection onLockScroll={handleLockScroll} />
-        <ContactSection preselectedProperty={preselectedProperty} />
+        <ContactSection
+          projects={projects}
+          preselectedProperty={preselectedProperty}
+          onEnquirySubmitted={() => setEnquiryRefreshSignal((s) => s + 1)}
+        />
       </main>
 
       <Footer onNavigate={scrollToSection} />
@@ -166,6 +187,16 @@ export function App() {
         onClose={() => setSelectedProperty(null)}
         onRequestDossier={handleRequestDossier}
         onLockScroll={handleLockScroll}
+      />
+
+      <CmsDrawer
+        open={cmsOpen}
+        onClose={() => setCmsOpen(false)}
+        projects={projects}
+        backendOnline={backendOnline}
+        onProjectsChanged={refreshProjects}
+        onLockScroll={handleLockScroll}
+        enquiryRefreshSignal={enquiryRefreshSignal}
       />
     </div>
   );

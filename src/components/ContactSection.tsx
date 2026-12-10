@@ -4,27 +4,38 @@ import {
   CheckCircle2,
   Clock,
   Globe2,
+  Loader2,
   Mail,
   MapPin,
   Phone,
   Sparkles,
 } from 'lucide-react';
-import { GLOBAL_OFFICES, PROPERTIES } from '../data/estates';
+import { GLOBAL_OFFICES, PropertyItem } from '../data/estates';
+import { submitEnquiry } from '../services/api';
 
 interface ContactSectionProps {
+  projects: PropertyItem[];
   preselectedProperty: string;
+  onEnquirySubmitted?: () => void;
 }
 
-export function ContactSection({ preselectedProperty }: ContactSectionProps) {
+export function ContactSection({
+  projects,
+  preselectedProperty,
+  onEnquirySubmitted,
+}: ContactSectionProps) {
   const [officeIdx, setOfficeIdx] = useState(0);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [interest, setInterest] = useState(preselectedProperty || PROPERTIES[0].title);
+  const [interest, setInterest] = useState(
+    preselectedProperty || projects[0]?.title || 'Chalet Monolith'
+  );
   const [viewingMode, setViewingMode] = useState<'in-person' | 'virtual-3d'>(
     'in-person'
   );
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
 
@@ -34,21 +45,48 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
     }
   }, [preselectedProperty]);
 
+  useEffect(() => {
+    if (!interest && projects.length > 0) {
+      setInterest(projects[0].title);
+    }
+  }, [projects, interest]);
+
   const office = GLOBAL_OFFICES[officeIdx];
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      setError('Please enter your full name.');
+    if (!name.trim() || name.trim().length < 2) {
+      setError('Please enter your full name (at least 2 characters).');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Please enter a valid email address.');
       return;
     }
+
     setError(null);
-    const code = `AUR-${Math.floor(100000 + Math.random() * 900000)}`;
-    setSubmittedRef(code);
+    setSubmitting(true);
+
+    try {
+      const saved = await submitEnquiry({
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        propertyInterestedIn: interest,
+        viewingMode,
+        message: message.trim(),
+      });
+      setSubmittedRef(saved.referenceCode);
+      onEnquirySubmitted?.();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to submit enquiry. Ensure the backend server is running.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -144,7 +182,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
             </div>
           </div>
 
-          {/* Right Column: Enquiry Form */}
+          {/* Right Column: Database-Connected Enquiry Form */}
           <div data-reveal className="lg:col-span-7">
             <div className="rounded-2xl border border-white/12 bg-[#111116] p-6 shadow-[0_28px_80px_rgba(0,0,0,0.55)] sm:p-9">
               {submittedRef ? (
@@ -153,7 +191,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
                   <span className="text-xs font-semibold uppercase tracking-[0.22em] text-[#d4af37]">
-                    Enquiry Registered · {submittedRef}
+                    Saved to Database · {submittedRef}
                   </span>
                   <h3 className="font-serif-display mt-2 text-3xl font-medium text-[#f5f2eb]">
                     Your Private Advisor Will Contact You Shortly
@@ -167,7 +205,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
                         ? 'In-Person Private Tour'
                         : 'Live 3D Architectural Walkthrough'}
                     </span>{' '}
-                    has been routed to our {office.city} desk.
+                    has been stored and routed to our {office.city} desk.
                   </p>
                   <button
                     type="button"
@@ -294,7 +332,7 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
                         onChange={(e) => setInterest(e.target.value)}
                         className="min-h-[46px] w-full rounded-xl border border-white/12 bg-[#09090b] px-4 py-3 text-base text-[#f5f2eb] transition-colors focus:border-[#d4af37] focus:outline-none sm:text-sm"
                       >
-                        {PROPERTIES.map((prop) => (
+                        {projects.map((prop) => (
                           <option key={prop.id} value={prop.title}>
                             {prop.title} ({prop.location})
                           </option>
@@ -334,11 +372,21 @@ export function ContactSection({ preselectedProperty }: ContactSectionProps) {
 
                   <button
                     type="submit"
+                    disabled={submitting}
                     data-magnetic
-                    className="btn-sweep btn-sweep-gold flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-full bg-[#d4af37] px-8 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#09090b] shadow-[0_12px_32px_rgba(212,175,55,0.28)]"
+                    className="btn-sweep btn-sweep-gold flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-full bg-[#d4af37] px-8 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#09090b] shadow-[0_12px_32px_rgba(212,175,55,0.28)] disabled:opacity-60"
                   >
-                    <span>Request Confidential Consultation</span>
-                    <ArrowUpRight className="h-4 w-4" />
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Saving Enquiry...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Request Confidential Consultation</span>
+                        <ArrowUpRight className="h-4 w-4" />
+                      </>
+                    )}
                   </button>
                 </form>
               )}

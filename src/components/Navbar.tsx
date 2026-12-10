@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Database, Menu, X } from 'lucide-react';
 
 interface NavbarProps {
   activeSection: string;
   scrollProgress: number;
   onNavigate: (id: string) => void;
+  onOpenCms: () => void;
 }
 
 const NAV_LINKS = [
@@ -16,7 +17,12 @@ const NAV_LINKS = [
   { id: 'contact', label: 'Enquire' },
 ];
 
-export function Navbar({ activeSection, scrollProgress, onNavigate }: NavbarProps) {
+export function Navbar({
+  activeSection,
+  scrollProgress,
+  onNavigate,
+  onOpenCms,
+}: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -127,8 +133,17 @@ export function Navbar({ activeSection, scrollProgress, onNavigate }: NavbarProp
             })}
           </nav>
 
-          {/* Desktop CTA + Mobile Hamburger (44px min tap targets) */}
-          <div className="flex items-center gap-3">
+          {/* Desktop CTA + CMS Studio + Mobile Hamburger (44px min tap targets) */}
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenCms}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#e4e4e7] transition-colors hover:border-[#d4af37]/60 hover:text-[#ebd38d]"
+            >
+              <Database className="h-3.5 w-3.5 text-[#d4af37]" />
+              <span className="hidden md:inline">CMS</span>
+            </button>
+
             <a
               href="#contact"
               data-magnetic
@@ -188,7 +203,18 @@ export function Navbar({ activeSection, scrollProgress, onNavigate }: NavbarProp
             })}
           </nav>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenCms();
+              }}
+              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#d4af37]/45 bg-[#111116] px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#ebd38d]"
+            >
+              <Database className="h-4 w-4" />
+              <span>Open CMS Studio</span>
+            </button>
             <button
               type="button"
               onClick={() => handleNav('contact')}

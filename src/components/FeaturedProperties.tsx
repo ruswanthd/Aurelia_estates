@@ -1,13 +1,14 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PROPERTIES, PropertyCategory, PropertyItem } from '../data/estates';
+import { PropertyCategory, PropertyItem } from '../data/estates';
 import { PropertyCard3D } from './PropertyCard3D';
 import { useMotionPreferences } from '../hooks/useMotionPreferences';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface FeaturedPropertiesProps {
+  projects: PropertyItem[];
   onSelectProperty: (property: PropertyItem) => void;
 }
 
@@ -18,10 +19,17 @@ const CATEGORIES: PropertyCategory[] = [
   'Himalayan Retreat',
 ];
 
-export function FeaturedProperties({ onSelectProperty }: FeaturedPropertiesProps) {
+export function FeaturedProperties({
+  projects,
+  onSelectProperty,
+}: FeaturedPropertiesProps) {
   const [activeCategory, setActiveCategory] = useState<PropertyCategory>('All');
   const gridRef = useRef<HTMLDivElement>(null);
   const { reducedMotion } = useMotionPreferences();
+
+  useEffect(() => {
+    ScrollTrigger.refresh();
+  }, [projects.length]);
 
   /* =========================================================
      ACTION EFFECT 9: Filter Chips
@@ -111,7 +119,7 @@ export function FeaturedProperties({ onSelectProperty }: FeaturedPropertiesProps
           ref={gridRef}
           className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3 lg:gap-8"
         >
-          {PROPERTIES.map((property) => {
+          {projects.map((property) => {
             const isHidden =
               activeCategory !== 'All' && property.category !== activeCategory;
             return (

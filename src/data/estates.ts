@@ -1,5 +1,25 @@
 export type PropertyCategory = 'All' | 'Coastal Villa' | 'Penthouse' | 'Himalayan Retreat';
 
+export interface ProjectGalleryImage {
+  id: number;
+  projectId: string;
+  imageUrl: string;
+  caption: string;
+  createdAt?: string;
+}
+
+export interface EnquiryRecord {
+  id: number;
+  referenceCode: string;
+  name: string;
+  email: string;
+  phone: string;
+  propertyInterestedIn: string;
+  viewingMode: 'in-person' | 'virtual-3d';
+  message: string;
+  createdAt: string;
+}
+
 export interface PropertyItem {
   id: string;
   title: string;
@@ -16,8 +36,10 @@ export interface PropertyItem {
   architect: string;
   year: string;
   image: string;
+  coverImage?: string;
   description: string;
   highlights: string[];
+  gallery?: ProjectGalleryImage[];
 }
 
 export interface HighlightZone {
