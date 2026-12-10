@@ -74,10 +74,10 @@ export function HeroSection({ onNavigate, reducedMotion }: HeroSectionProps) {
   return (
     <section
       id="hero"
-      className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-[#09090b] pt-24 pb-8 sm:pt-28 sm:pb-10"
+      className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-[#09090b] pt-20 pb-8 sm:pt-24 lg:pt-28 lg:pb-10"
     >
-      {/* Full-Bleed Interactive 3D Architectural Villa Canvas */}
-      <div className="absolute inset-0 z-0">
+      {/* 3D Villa Canvas: dedicated unobstructed stage on mobile/tablet; full-bleed background on desktop (lg:) */}
+      <div className="relative h-[300px] w-full shrink-0 sm:h-[380px] lg:absolute lg:inset-0 lg:z-0 lg:h-full">
         <HeroVilla3D
           mood={mood}
           cameraPreset={cameraPreset}
@@ -85,14 +85,18 @@ export function HeroSection({ onNavigate, reducedMotion }: HeroSectionProps) {
           resetSignal={resetSignal}
           reducedMotion={reducedMotion}
         />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#09090b] to-transparent lg:hidden" />
+        <div className="pointer-events-none absolute bottom-3 right-4 rounded-full border border-white/10 bg-[#09090b]/70 px-3 py-1 text-[10px] font-medium tracking-wider text-[#d4d4d8] backdrop-blur-md lg:hidden">
+          Drag 360° to Orbit
+        </div>
       </div>
 
-      {/* Balanced Contrast Scrims */}
-      <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#09090b]/88 via-[#09090b]/42 to-transparent lg:via-[#09090b]/30" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-52 bg-gradient-to-t from-[#09090b] via-[#09090b]/70 to-transparent" />
+      {/* Desktop Contrast Scrims (unchanged on desktop web view) */}
+      <div className="pointer-events-none hidden bg-gradient-to-r from-[#09090b]/88 via-[#09090b]/30 to-transparent lg:absolute lg:inset-0 lg:z-[1] lg:block" />
+      <div className="pointer-events-none hidden h-52 bg-gradient-to-t from-[#09090b] via-[#09090b]/70 to-transparent lg:absolute lg:inset-x-0 lg:bottom-0 lg:z-[1] lg:block" />
 
       {/* Main Content Grid */}
-      <div className="relative z-10 mx-auto my-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-8 sm:px-8 lg:px-12">
+      <div className="relative z-10 mx-auto my-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pt-3 pb-6 sm:px-8 lg:px-12 lg:py-8">
         <div className="pointer-events-none max-w-xl space-y-6">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-[#d4af37]/35 bg-[#111116]/80 px-4 py-1.5 backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full bg-[#d4af37] shadow-[0_0_8px_#d4af37]" />

@@ -797,7 +797,7 @@ export function HeroVilla3D({
         (cameraCtrlRef.current.radiusScale - currentRadiusScale) * 0.075;
       currentFocusY += (cameraCtrlRef.current.focusY - currentFocusY) * 0.075;
 
-      const baseRadius = container.clientWidth < 768 ? 14.5 : 12.2;
+      const baseRadius = container.clientWidth < 1024 ? 11.4 : 12.2;
       const radius = baseRadius * currentRadiusScale + s * 2.2;
       camera.position.x = Math.sin(currentAzimuth) * Math.cos(currentElevation) * radius;
       camera.position.y = Math.sin(currentElevation) * radius + 0.6;
