@@ -2,8 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
-export const UPLOADS_DIR = path.resolve(process.cwd(), 'server', 'uploads');
+const STORAGE_ROOT = process.env.STORAGE_DIR
+  ? path.resolve(process.env.STORAGE_DIR)
+  : path.resolve(process.cwd(), 'server');
+const DATA_DIR = path.join(STORAGE_ROOT, 'data');
+export const UPLOADS_DIR = path.join(STORAGE_ROOT, 'uploads');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
