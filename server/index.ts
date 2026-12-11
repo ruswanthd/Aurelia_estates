@@ -616,6 +616,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(status).json({ error: err.message || 'Internal server error.' });
 });
 
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(`Aurelia Estates API & CMS server listening at http://127.0.0.1:${PORT}`);
+const HOST = process.env.HOST || '0.0.0.0';
+app.listen(PORT, HOST, () => {
+  console.log(`Aurelia Estates API & CMS server listening at http://localhost:${PORT}`);
 });
