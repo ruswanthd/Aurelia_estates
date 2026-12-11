@@ -10,7 +10,7 @@
     "dev": "vite",
     "dev:server": "tsx watch server/index.ts",
     "dev:full": "concurrently \"npm run dev:server\" \"npm run dev\"",
-    "start": "tsx server/index.ts",
+    "start": "node dist-server/index.js",
     "build": "tsc -b && tsc -p tsconfig.server.json && vite build",
     "preview": "vite preview"
   },
