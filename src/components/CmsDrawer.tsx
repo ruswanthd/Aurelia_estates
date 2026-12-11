@@ -361,8 +361,11 @@ export function CmsDrawer({
           </button>
         </div>
 
-        {/* Scrollable Content Area */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-8">
+        {/* Scrollable Content Area (data-lenis-prevent lets wheel/trackpad scroll freely inside drawer) */}
+        <div
+          data-lenis-prevent
+          className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-8"
+        >
           {/* =========================================================
               TAB 1: COMPLETED PROJECTS CRUD
               ========================================================= */}
