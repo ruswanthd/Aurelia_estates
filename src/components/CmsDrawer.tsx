@@ -3,9 +3,7 @@ import {
   Building2,
   CheckCircle2,
   Database,
-  Eye,
   Images,
-  Inbox,
   Loader2,
   Pencil,
   Plus,
@@ -14,7 +12,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  EnquiryRecord,
   ProjectGalleryImage,
   PropertyCategory,
   PropertyItem,
@@ -24,8 +21,6 @@ import {
   createProject,
   deleteGalleryImage,
   deleteProject,
-  fetchEnquiries,
-  fetchEnquiryById,
   fetchProjectGallery,
   updateProject,
   uploadProjectGalleryImages,
@@ -38,10 +33,9 @@ interface CmsDrawerProps {
   backendOnline: boolean;
   onProjectsChanged: () => Promise<void>;
   onLockScroll: (locked: boolean) => void;
-  enquiryRefreshSignal: number;
 }
 
-type CmsTab = 'projects' | 'gallery' | 'enquiries';
+type CmsTab = 'projects' | 'gallery';
 
 const INITIAL_FORM = {
   title: '',
@@ -67,7 +61,6 @@ export function CmsDrawer({
   backendOnline,
   onProjectsChanged,
   onLockScroll,
-  enquiryRefreshSignal,
 }: CmsDrawerProps) {
   const [tab, setTab] = useState<CmsTab>('projects');
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -94,12 +87,6 @@ export function CmsDrawer({
   const [galleryMsg, setGalleryMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null
   );
-
-  // Enquiries state
-  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
-  const [loadingEnquiries, setLoadingEnquiries] = useState(false);
-  const [selectedEnquiry, setSelectedEnquiry] = useState<EnquiryRecord | null>(null);
-  const [enquiryError, setEnquiryError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -145,30 +132,12 @@ export function CmsDrawer({
     }
   }, []);
 
-  const loadEnquiries = useCallback(async () => {
-    setLoadingEnquiries(true);
-    setEnquiryError(null);
-    try {
-      const list = await fetchEnquiries();
-      setEnquiries(list);
-    } catch (err) {
-      setEnquiryError(
-        err instanceof Error ? err.message : 'Unable to load enquiries.'
-      );
-    } finally {
-      setLoadingEnquiries(false);
-    }
-  }, []);
-
   useEffect(() => {
     if (!open) return;
     if (tab === 'gallery' && selectedProjectId) {
       loadGallery(selectedProjectId);
     }
-    if (tab === 'enquiries') {
-      loadEnquiries();
-    }
-  }, [open, tab, selectedProjectId, loadGallery, loadEnquiries, enquiryRefreshSignal]);
+  }, [open, tab, selectedProjectId, loadGallery]);
 
   if (!open) return null;
 
@@ -315,16 +284,6 @@ export function CmsDrawer({
     }
   };
 
-  const handleViewEnquiry = async (id: number) => {
-    try {
-      const detail = await fetchEnquiryById(id);
-      setSelectedEnquiry(detail);
-    } catch {
-      const fallback = enquiries.find((e) => e.id === id) ?? null;
-      setSelectedEnquiry(fallback);
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-[#09090b]/80 backdrop-blur-xl"
@@ -399,19 +358,6 @@ export function CmsDrawer({
           >
             <Images className="h-4 w-4" />
             <span>Project Gallery</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTab('enquiries')}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all ${
-              tab === 'enquiries'
-                ? 'bg-[#d4af37] text-[#09090b]'
-                : 'border border-white/10 text-[#c4c4cc] hover:border-white/25'
-            }`}
-          >
-            <Inbox className="h-4 w-4" />
-            <span>Enquiries</span>
           </button>
         </div>
 
@@ -887,147 +833,6 @@ export function CmsDrawer({
                           ID #{img.id} · {img.imageUrl}
                         </p>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* =========================================================
-              TAB 3: ENQUIRY MANAGEMENT INBOX
-              ========================================================= */}
-          {tab === 'enquiries' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-serif-display text-2xl font-medium text-[#f5f2eb]">
-                    Submitted Enquiries
-                  </h3>
-                  <p className="text-xs text-[#a1a1aa]">
-                    All enquiries saved in SQLite from the homepage contact form.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={loadEnquiries}
-                  className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-[#ebd38d] hover:border-[#d4af37]"
-                >
-                  Refresh
-                </button>
-              </div>
-
-              {enquiryError && (
-                <p className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-xs text-red-300">
-                  {enquiryError}
-                </p>
-              )}
-
-              {selectedEnquiry && (
-                <div className="rounded-2xl border border-[#d4af37]/45 bg-[#111116] p-5 sm:p-6">
-                  <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-3">
-                    <div>
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d4af37]">
-                        Individual Enquiry Detail · {selectedEnquiry.referenceCode}
-                      </span>
-                      <h4 className="font-serif-display mt-1 text-2xl font-medium text-[#f5f2eb]">
-                        {selectedEnquiry.name}
-                      </h4>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedEnquiry(null)}
-                      className="text-xs text-[#a1a1aa] hover:text-[#f5f2eb]"
-                    >
-                      Close Detail
-                    </button>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                    <div>
-                      <span className="block text-[10px] uppercase tracking-wider text-[#71717a]">
-                        Email Address
-                      </span>
-                      <span className="text-[#f5f2eb]">{selectedEnquiry.email}</span>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] uppercase tracking-wider text-[#71717a]">
-                        Phone Number
-                      </span>
-                      <span className="text-[#f5f2eb]">
-                        {selectedEnquiry.phone || 'Not provided'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] uppercase tracking-wider text-[#71717a]">
-                        Property Interested In
-                      </span>
-                      <span className="text-[#ebd38d]">
-                        {selectedEnquiry.propertyInterestedIn}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] uppercase tracking-wider text-[#71717a]">
-                        Preferred Viewing Mode
-                      </span>
-                      <span className="text-[#f5f2eb]">
-                        {selectedEnquiry.viewingMode === 'virtual-3d'
-                          ? 'Guided 3D Virtual Walkthrough'
-                          : 'In-Person Private Estate Tour'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 rounded-xl border border-white/8 bg-[#09090b] p-4">
-                    <span className="block text-[10px] uppercase tracking-wider text-[#71717a]">
-                      Message
-                    </span>
-                    <p className="mt-1 text-sm text-[#e4e4e7]">
-                      {selectedEnquiry.message || 'No additional notes provided.'}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {loadingEnquiries ? (
-                <div className="flex items-center justify-center py-12 text-sm text-[#a1a1aa]">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#d4af37]" />
-                  <span>Loading enquiries...</span>
-                </div>
-              ) : enquiries.length === 0 ? (
-                <p className="rounded-xl border border-white/10 bg-[#111116] p-8 text-center text-sm text-[#a1a1aa]">
-                  No enquiries submitted yet.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {enquiries.map((enq) => (
-                    <div
-                      key={enq.id}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-[#111116] p-4 sm:flex-row sm:items-center"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#ebd38d] tabular-nums">
-                            {enq.referenceCode}
-                          </span>
-                          <h4 className="font-medium text-[#f5f2eb]">{enq.name}</h4>
-                          <span className="text-xs text-[#71717a]">({enq.email})</span>
-                        </div>
-                        <p className="mt-1 text-xs text-[#a1a1aa]">
-                          Property:{' '}
-                          <span className="text-[#e4e4e7]">{enq.propertyInterestedIn}</span> ·{' '}
-                          {new Date(enq.createdAt).toLocaleString('en-IN')}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleViewEnquiry(enq.id)}
-                        className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-white/15 px-3.5 py-1.5 text-xs font-semibold text-[#ebd38d] hover:border-[#d4af37]"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        <span>View Details</span>
-                      </button>
                     </div>
                   ))}
                 </div>

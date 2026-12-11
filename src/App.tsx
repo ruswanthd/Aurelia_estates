@@ -32,7 +32,6 @@ export function App() {
   const [selectedProperty, setSelectedProperty] = useState<PropertyItem | null>(null);
   const [preselectedProperty, setPreselectedProperty] = useState('');
   const [cmsOpen, setCmsOpen] = useState(false);
-  const [enquiryRefreshSignal, setEnquiryRefreshSignal] = useState(0);
   const { reducedMotion, finePointer } = useMotionPreferences();
 
   const refreshProjects = useCallback(async () => {
@@ -176,7 +175,6 @@ export function App() {
         <ContactSection
           projects={projects}
           preselectedProperty={preselectedProperty}
-          onEnquirySubmitted={() => setEnquiryRefreshSignal((s) => s + 1)}
         />
       </main>
 
@@ -196,7 +194,6 @@ export function App() {
         backendOnline={backendOnline}
         onProjectsChanged={refreshProjects}
         onLockScroll={handleLockScroll}
-        enquiryRefreshSignal={enquiryRefreshSignal}
       />
     </div>
   );
