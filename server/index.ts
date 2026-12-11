@@ -189,6 +189,24 @@ app.post('/api/enquiries', (req, res) => {
     return;
   }
 
+  // Prevent duplicate enquiry submissions with identical email, property, and message
+  const duplicateEnquiry = db
+    .prepare(
+      `SELECT id FROM enquiries
+       WHERE LOWER(TRIM(email)) = LOWER(?)
+         AND LOWER(TRIM(property_interested_in)) = LOWER(?)
+         AND LOWER(TRIM(message)) = LOWER(?)
+       LIMIT 1`
+    )
+    .get(email, propertyInterestedIn, message) as { id: number } | undefined;
+
+  if (duplicateEnquiry) {
+    res.status(409).json({
+      error: 'An enquiry for this residence with the same details is already recorded.',
+    });
+    return;
+  }
+
   const referenceCode = `AUR-${Math.floor(100000 + Math.random() * 900000)}`;
   const now = new Date().toISOString();
 
@@ -553,6 +571,15 @@ app.post('/api/projects/:id/gallery', upload.array('images', 10), (req, res) => 
       insertedIds.push(Number(result.lastInsertRowid));
     }
   } else if (imageUrl) {
+    const existingImg = db
+      .prepare(
+        'SELECT id FROM project_gallery WHERE project_id = ? AND image_url = ? LIMIT 1'
+      )
+      .get(project.id, imageUrl) as { id: number } | undefined;
+    if (existingImg) {
+      res.status(409).json({ error: 'This image is already in the selected project gallery.' });
+      return;
+    }
     const result = insertStmt.run(project.id, imageUrl, caption || 'Gallery View', now);
     insertedIds.push(Number(result.lastInsertRowid));
   }

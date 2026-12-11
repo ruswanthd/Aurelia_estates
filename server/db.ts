@@ -402,41 +402,11 @@ function seedInitialData() {
         }
       }
 
-      const enquiryCount = db
-        .prepare('SELECT COUNT(*) AS count FROM enquiries')
-        .get() as { count: number };
-
-      if (enquiryCount.count === 0) {
-        const insertEnquiry = db.prepare(`
-          INSERT INTO enquiries (
-            reference_code, name, email, phone, property_interested_in,
-            viewing_mode, message, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `);
-        insertEnquiry.run(
-          'AUR-482910',
-          'Vikramaditya Singhania',
-          'v.singhania@horizoncapital.in',
-          '+91 98201 44120',
-          'The Obsidian Crown',
-          'in-person',
-          'Requesting private sunset viewing and structural floorplan dossier for Worli Sea Face residence.',
-          now
-        );
-        insertEnquiry.run(
-          'AUR-519042',
-          'Ananya Deshpande',
-          'ananya@meridianfamilyoffice.in',
-          '+91 98450 77310',
-          'Chalet Monolith',
-          'virtual-3d',
-          'Interested in geothermal heating specs and private helipad landing clearance in Mashobra.',
-          now
-        );
-      }
-
       db.prepare(
         `INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('gallery_unique_v2', '1')`
+      ).run();
+      db.prepare(
+        `INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('clean_enquiries_v1', '1')`
       ).run();
       db.exec('COMMIT');
     } catch (err) {
@@ -473,6 +443,43 @@ function seedInitialData() {
       }
       db.prepare(
         `INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('gallery_unique_v2', '1')`
+      ).run();
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  // Remove fake/test enquiry rows and deduplicate enquiries & gallery rows once
+  const cleanedEnquiries = db
+    .prepare(`SELECT value FROM schema_meta WHERE key = 'clean_enquiries_v1'`)
+    .get() as { value: string } | undefined;
+
+  if (!cleanedEnquiries) {
+    db.exec('BEGIN');
+    try {
+      db.prepare(
+        `DELETE FROM enquiries WHERE reference_code IN ('AUR-482910', 'AUR-519042', 'AUR-290419')`
+      ).run();
+      db.prepare(
+        `DELETE FROM enquiries
+         WHERE id NOT IN (
+           SELECT MAX(id)
+           FROM enquiries
+           GROUP BY LOWER(TRIM(email)), LOWER(TRIM(property_interested_in)), LOWER(TRIM(message))
+         )`
+      ).run();
+      db.prepare(
+        `DELETE FROM project_gallery
+         WHERE id NOT IN (
+           SELECT MIN(id)
+           FROM project_gallery
+           GROUP BY project_id, image_url
+         )`
+      ).run();
+      db.prepare(
+        `INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('clean_enquiries_v1', '1')`
       ).run();
       db.exec('COMMIT');
     } catch (err) {
