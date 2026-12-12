@@ -5,6 +5,11 @@ import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import multer from 'multer';
 import { db, EnquiryRow, GalleryRow, ProjectRow, UPLOADS_DIR } from './db.js';
+import {
+  isCloudSyncActive,
+  startCloudEnquirySync,
+  syncCloudEnquiriesOnce,
+} from './cloudSync.js';
 
 const PORT = Number(process.env.PORT || 4000);
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
@@ -134,11 +139,23 @@ app.get('/api/health', (_req, res) => {
 /* =========================================================
    A. ENQUIRY MANAGEMENT ROUTES
    ========================================================= */
-app.get('/api/enquiries', (_req, res) => {
+app.get('/api/enquiries', async (_req, res) => {
+  if (isCloudSyncActive()) {
+    await syncCloudEnquiriesOnce();
+  }
   const rows = db
     .prepare('SELECT * FROM enquiries ORDER BY id DESC')
     .all() as unknown as EnquiryRow[];
   res.json({ enquiries: rows.map(formatEnquiry) });
+});
+
+app.post('/api/enquiries/sync', async (_req, res) => {
+  if (!isCloudSyncActive()) {
+    res.json({ ok: true, mode: 'cloud-primary', inserted: 0, totalRemote: 0 });
+    return;
+  }
+  const result = await syncCloudEnquiriesOnce();
+  res.json({ ok: true, mode: 'local-mirror', ...result });
 });
 
 app.get('/api/enquiries/:id', (req, res) => {
@@ -646,4 +663,8 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 const HOST = process.env.HOST || '0.0.0.0';
 app.listen(PORT, HOST, () => {
   console.log(`Aurelia Estates API & CMS server listening at http://localhost:${PORT}`);
+  if (isCloudSyncActive()) {
+    console.log('Cloud-to-local SQLite enquiry sync active (every 10s).');
+    startCloudEnquirySync(10_000);
+  }
 });
